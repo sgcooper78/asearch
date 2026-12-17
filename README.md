@@ -20,12 +20,50 @@ startup. The header shows the resolved mode.
 
 ## Install
 
-Download the archive for your platform from the
-[latest release](https://github.com/sgcooper78/asearch/releases/latest)
-(macOS, Linux and Windows; amd64 and arm64), unpack it and run `asearch`.
-Or build from source with Go: `go install github.com/sgcooper78/asearch/cmd/asearch@latest`.
+Pick your platform, copy the commands, and you're done. The binaries are on the
+[releases page](https://github.com/sgcooper78/asearch/releases/latest).
 
-You need AWS credentials in your environment (for example `aws sso login --profile prod`).
+You also need AWS credentials in your environment, for example
+`aws sso login --profile prod` or exported `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`.
+
+### macOS
+
+```bash
+# Apple Silicon (M1/M2/M3/M4). On an Intel Mac, use asearch-darwin-amd64 instead.
+curl -L -o asearch https://github.com/sgcooper78/asearch/releases/latest/download/asearch-darwin-arm64
+chmod +x asearch
+xattr -d com.apple.quarantine asearch 2>/dev/null   # the binary is unsigned
+sudo mv asearch /usr/local/bin/
+asearch
+```
+
+### Linux
+
+```bash
+# x86-64. On ARM (Raspberry Pi, Graviton), use asearch-linux-arm64 instead.
+curl -L -o asearch https://github.com/sgcooper78/asearch/releases/latest/download/asearch-linux-amd64
+chmod +x asearch
+sudo mv asearch /usr/local/bin/
+asearch
+```
+
+### Windows (PowerShell)
+
+```powershell
+# x86-64. On ARM, use asearch-windows-arm64.exe instead.
+Invoke-WebRequest -Uri https://github.com/sgcooper78/asearch/releases/latest/download/asearch-windows-amd64.exe -OutFile asearch.exe
+.\asearch.exe
+```
+
+Move `asearch.exe` to a folder on your `PATH` to run it from anywhere.
+
+### With Go
+
+```bash
+go install github.com/sgcooper78/asearch/cmd/asearch@latest
+```
+
+Each release also has a `checksums.txt` (SHA-256) if you want to verify the download.
 
 ## Quick start
 
