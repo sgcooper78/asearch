@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Read-only role for asearch (the AWS account searcher TUI). Metadata and
+  inventory access only. No write permissions. Assumable only from the
+  management account, and only by principals matching the SSO role pattern.
+
+Parameters:
+  ManagementAccountId:
+    Type: String
+    AllowedPattern: '^[0-9]{12}$'
+    Description: Account ID of the organization management account.
+  RoleName:
+    Type: String
+    Default: AwsMgmtTuiReadOnly
+  TrustedPrincipalArnPattern:
+    Type: String
+    Default: 'arn:aws:iam::*:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AWSAdministratorAccess_*'
+    Description: >
+      Only callers whose ARN matches this pattern may assume the role. Default
+      matches the SSO AdministratorAccess permission set. Use arn:aws-us-gov
+      patterns in GovCloud.
+  MaxSessionSeconds:
+    Type: Number
+    Default: 3600
+
+Resources:
+  ReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      Description: Read-only inventory/search role for asearch
+      MaxSessionDuration: !Ref MaxSessionSeconds
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:${AWS::Partition}:iam::${ManagementAccountId}:root'
+            Action: sts:AssumeRole
+            Condition:
+              ArnLike:
+                'aws:PrincipalArn': !Ref TrustedPrincipalArnPattern
+      ManagedPolicyArns:
+        # Metadata-oriented, unlike ReadOnlyAccess which can read some data.
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/SecurityAudit'
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/job-function/ViewOnlyAccess'
+      Policies:
+        - PolicyName: ExtraListDescribeOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ExtraReadOnly
+                Effect: Allow
+                Action:
+                  - iam:GetAccountAuthorizationDetails
+                  - iam:ListAccessKeys
+                  - iam:GetAccessKeyLastUsed
+                  - organizations:Describe*
+                  - organizations:List*
+                  - tag:GetResources
+                  - codebuild:BatchGetProjects
+                  # Listed explicitly so modules keep working even if the AWS
+                  # managed policies above change. All are metadata reads.
+                  - access-analyzer:ListAnalyzers
+                  - cognito-idp:DescribeUserPool
+                  - ecr:GetLifecyclePolicy
+                  - elasticfilesystem:DescribeBackupPolicy
+                  - kinesis:DescribeStreamSummary
+                  - states:DescribeStateMachine
+                Resource: '*'
+              - Sid: NeverReadSecretsOrData
+                Effect: Deny
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - ssm:GetParameter*
+                  - s3:GetObject
+                  - kms:Decrypt
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:BatchGetItem
+                  - s3:GetObjectVersion
+                  - sqs:ReceiveMessage
+                  - kinesis:GetRecords
+                  - lambda:GetFunction
+                  - logs:GetLogEvents
+                  - logs:FilterLogEvents
+                Resource: '*'
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt ReadOnlyRole.Arn
